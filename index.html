@@ -1,0 +1,1394 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#06C755">
+<meta name="description" content="모임·동호회 출석 관리 앱. 터치로 출석 체크하고 밴드·카톡으로 공유하세요.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>출석부</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{
+  --green:#06C755; --green-d:#04a848; --green-l:#e6f9ee;
+  --ok:#10b981; --late:#f59e0b; --absent:#ef4444; --none:#94a3b8;
+  --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --bg:#f4f6f8;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Noto Sans KR','Noto Sans CJK KR','Malgun Gothic',sans-serif;
+  background:var(--bg); color:var(--ink); font-size:16px; line-height:1.45;
+  overflow-x:hidden; -webkit-text-size-adjust:100%;
+}
+button{font-family:inherit;cursor:pointer}
+input{font-family:inherit}
+[hidden]{display:none !important}
+
+/* ---------- header ---------- */
+header{
+  background:linear-gradient(135deg,#06C755 0%,#04a848 100%);
+  color:#fff; padding:10px 14px 12px; border-radius:0 0 24px 24px;
+  box-shadow:0 8px 20px rgba(6,199,85,.22);
+}
+.hrow{display:flex; align-items:center; gap:8px}
+.clubbtn{
+  display:flex; align-items:center; gap:6px; background:rgba(255,255,255,.16);
+  border:0; color:#fff; border-radius:12px; padding:6px 10px; max-width:100%;
+  min-height:38px; flex:1; min-width:0; text-align:left;
+}
+.clubbtn .logo{font-size:18px;line-height:1}
+.clubbtn #clubName{
+  font-size:18px; font-weight:800; letter-spacing:-.3px;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.clubbtn .pen{font-size:13px; opacity:.85; margin-left:auto}
+.save{font-size:12px; font-weight:600; opacity:.8; white-space:nowrap}
+.drow{display:flex; align-items:stretch; gap:8px; margin-top:8px}
+.dnav{
+  width:42px; min-height:48px; border:0; border-radius:12px; background:rgba(255,255,255,.18);
+  color:#fff; font-size:16px; display:flex; align-items:center; justify-content:center;
+}
+.dlabel{
+  flex:1; min-width:0; border:0; border-radius:12px; background:rgba(255,255,255,.18);
+  color:#fff; padding:5px 8px; display:flex; flex-direction:column; justify-content:center;
+  align-items:flex-start; min-height:48px;
+}
+.dlabel .dm{font-size:17px; font-weight:800; letter-spacing:-.3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%}
+.dlabel .dd{font-size:12px; opacity:.9; font-weight:600}
+.dlabel .dy{display:none}
+.dtoday{
+  min-width:52px; border:0; border-radius:12px; background:#fff; color:var(--green-d);
+  font-size:15px; font-weight:800; min-height:48px;
+}
+
+/* ---------- layout ---------- */
+main{padding:14px 14px calc(84px + env(safe-area-inset-bottom))}
+.view{max-width:560px; margin:0 auto}
+h2.sectitle{font-size:16px; font-weight:800; margin:2px 0 8px; display:flex; align-items:center; gap:6px}
+h2.sectitle .cnt{font-size:13px; color:var(--muted); font-weight:700}
+
+/* ---------- summary ---------- */
+.sumcard{background:#fff; border-radius:18px; padding:11px 14px 11px; box-shadow:0 2px 8px rgba(16,24,40,.06); border:1px solid #eef1f5}
+.sumtop{display:flex; align-items:baseline; justify-content:space-between; gap:8px}
+.sumtop .rlabel{font-size:14px; font-weight:700; color:var(--muted)}
+.sumtop .rlabel b{font-size:22px; color:var(--green-d); font-weight:900; margin-left:4px}
+.sumtop .marked{font-size:12px; color:var(--muted); font-weight:600}
+.bar{height:10px; border-radius:6px; background:#eef2f6; margin:8px 0 9px; overflow:hidden}
+.bar i{display:block; height:100%; border-radius:6px; background:linear-gradient(90deg,#34d399,#06C755); width:0; transition:width .25s ease}
+.chips{display:grid; grid-template-columns:repeat(4,1fr); gap:6px}
+.chip{display:flex; align-items:baseline; justify-content:center; gap:4px; border-radius:11px; padding:7px 2px; font-size:12px; font-weight:700}
+.chip b{font-size:16px; font-weight:900; line-height:1.1}
+.chip.ok{background:#e7f8f1; color:#047857}
+.chip.late{background:#fef4e2; color:#b45309}
+.chip.absent{background:#fdeaea; color:#b91c1c}
+.chip.none{background:#eef2f6; color:#475569}
+
+/* ---------- action row ---------- */
+.acts{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:10px 0 6px}
+.btn{border:0; border-radius:14px; font-size:16px; font-weight:800; min-height:48px; display:flex; align-items:center; justify-content:center; gap:6px}
+.btn.primary{background:var(--green); color:#fff; box-shadow:0 4px 12px rgba(6,199,85,.28)}
+.btn.ghost{background:#fff; color:#475569; border:1.5px solid var(--line)}
+.btn.danger{background:#fff; color:#dc2626; border:1.5px solid #fecaca}
+.btn.gray{background:#eef2f6; color:#334155}
+.hint{font-size:12px; color:var(--muted); margin:2px 2px 10px; line-height:1.5}
+
+/* ---------- member cards ---------- */
+.mcard{
+  background:#fff; border-radius:16px; padding:11px 12px; margin-bottom:9px;
+  border:1px solid #eef1f5; border-left:6px solid var(--none);
+  box-shadow:0 1px 4px rgba(16,24,40,.05); transition:border-color .15s ease, background .15s ease;
+}
+.mcard.st-ok{border-left-color:var(--ok); background:#fbfefc}
+.mcard.st-late{border-left-color:var(--late); background:#fffdf7}
+.mcard.st-absent{border-left-color:var(--absent); background:#fffafa}
+.mrow{display:flex; align-items:center; gap:8px}
+.mname{flex:1; min-width:0; font-size:19px; font-weight:800; letter-spacing:-.3px; display:flex; align-items:center; gap:6px; flex-wrap:wrap}
+.role{font-size:11.5px; font-weight:800; color:var(--green-d); background:var(--green-l); border-radius:7px; padding:2px 7px; white-space:nowrap}
+.memobtn{
+  width:38px; height:38px; min-width:38px; border-radius:10px; border:0; background:#f1f5f9; color:#64748b;
+  font-size:15px; display:flex; align-items:center; justify-content:center;
+}
+.statechip{
+  min-width:66px; height:38px; border-radius:999px; border:0; color:#fff; font-size:14px; font-weight:800;
+  background:var(--none); display:flex; align-items:center; justify-content:center; padding:0 12px;
+}
+.statechip.st-ok{background:var(--ok)}
+.statechip.st-late{background:var(--late)}
+.statechip.st-absent{background:var(--absent)}
+.statechip.st-none{background:#94a3b8}
+.btns{display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-top:10px}
+.btns button{
+  min-height:44px; border-radius:11px; border:1.5px solid var(--line); background:#fff;
+  color:#64748b; font-size:15px; font-weight:800; letter-spacing:-.3px;
+}
+.btns button.on[data-s="ok"]{background:var(--ok); border-color:var(--ok); color:#fff}
+.btns button.on[data-s="late"]{background:var(--late); border-color:var(--late); color:#fff}
+.btns button.on[data-s="absent"]{background:var(--absent); border-color:var(--absent); color:#fff}
+.btns button.on[data-s="none"]{background:#e2e8f0; border-color:#cbd5e1; color:#334155}
+.memorow{margin-top:8px}
+.memorow input{
+  width:100%; min-height:40px; border-radius:10px; border:1.5px solid var(--line);
+  padding:0 12px; font-size:15px; color:var(--ink); background:#fafbfc;
+}
+.memorow input:focus{outline:none; border-color:var(--green); background:#fff}
+.empty{background:#fff; border-radius:16px; padding:28px 16px; text-align:center; color:var(--muted); font-size:15px; line-height:1.7; border:1px dashed #cfd8e3}
+.linkbtn{border:0; background:none; color:var(--green-d); font-weight:800; font-size:15px; text-decoration:underline; padding:6px}
+
+/* ---------- month ---------- */
+.mhead{display:flex; align-items:center; gap:8px; margin-bottom:10px}
+.mhead .mlabel{flex:1; text-align:center; font-size:18px; font-weight:900; letter-spacing:-.3px}
+.mhead button{
+  width:44px; min-height:44px; border-radius:12px; border:1.5px solid var(--line); background:#fff;
+  color:#334155; font-size:15px; font-weight:800; display:flex; align-items:center; justify-content:center;
+}
+.msummary{font-size:13px; color:var(--muted); font-weight:700; margin:0 2px 10px}
+.legend{display:flex; gap:12px; flex-wrap:wrap; font-size:13px; font-weight:700; color:var(--muted); margin:0 2px 10px}
+.legend .lg.ok{color:var(--ok)} .legend .lg.late{color:#b45309} .legend .lg.absent{color:var(--absent)}
+.mwrap{
+  background:#fff; border:1px solid #e8edf3; border-radius:16px; overflow-x:auto; overflow-y:hidden;
+  -webkit-overflow-scrolling:touch; box-shadow:0 2px 8px rgba(16,24,40,.05);
+}
+table.mtable{border-collapse:separate; border-spacing:0; font-size:12.5px; width:max-content}
+table.mtable th,table.mtable td{height:38px; padding:0; text-align:center; border-bottom:1px solid #f1f5f9}
+table.mtable thead th{
+  position:sticky; top:0; z-index:1; background:#f8fafc; color:#475569; font-weight:800;
+  font-size:11.5px; min-width:28px; width:28px;
+}
+table.mtable th.sun{color:#dc2626} table.mtable th.sat{color:#2563eb}
+table.mtable .name{
+  position:sticky; left:0; z-index:2; background:#fff; text-align:left; padding:0 8px;
+  min-width:78px; width:78px; max-width:78px; font-size:14px; font-weight:800; color:var(--ink);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis; box-shadow:1px 0 0 #eef1f5;
+}
+table.mtable thead .name{z-index:3; background:#f8fafc; color:#475569; font-size:12px}
+table.mtable td.cell{padding:0; background:#fff}
+table.mtable td.cell button{
+  width:28px; height:38px; border:0; background:none; font-size:14px; font-weight:900; color:#cbd5e1;
+  padding:0; line-height:1;
+}
+table.mtable td.cell.st-ok button{color:var(--ok)}
+table.mtable td.cell.st-late button{color:var(--late)}
+table.mtable td.cell.st-absent button{color:var(--absent)}
+table.mtable .todaycol{background:#eefaf2 !important}
+table.mtable .ratecol{
+  position:sticky; right:0; background:#fff; min-width:52px; width:52px; font-weight:900; color:var(--green-d);
+  box-shadow:-1px 0 0 #eef1f5; font-size:13px;
+}
+table.mtable thead .ratecol{background:#f8fafc; color:#475569; font-size:11.5px}
+.statgrid{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px}
+.statcard{background:#fff; border:1px solid #eef1f5; border-radius:14px; padding:11px 12px; box-shadow:0 1px 4px rgba(16,24,40,.04)}
+.statcard .sname{font-size:15px; font-weight:800; display:flex; align-items:center; gap:5px; margin-bottom:2px}
+.statcard .srate{font-size:22px; font-weight:900; color:var(--green-d); line-height:1.2}
+.statcard .scounts{font-size:12px; color:var(--muted); font-weight:700}
+
+/* ---------- members mgmt ---------- */
+.addbtn{width:100%; margin-bottom:12px}
+.mrow-item{
+  display:flex; align-items:center; gap:8px; background:#fff; border:1px solid #eef1f5;
+  border-radius:14px; padding:10px 10px 10px 12px; margin-bottom:8px; box-shadow:0 1px 3px rgba(16,24,40,.04);
+}
+.mrow-item .minfo{flex:1; min-width:0}
+.mname2{font-size:17px; font-weight:800; display:flex; align-items:center; gap:6px}
+.mname2 .num{font-size:11px; font-weight:800; color:#94a3b8; background:#f1f5f9; border-radius:6px; padding:1px 5px}
+.msub{font-size:12.5px; color:var(--muted); font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.msub .dim{color:#cbd5e1}
+.mops{display:flex; gap:4px}
+.mops button{
+  width:36px; height:36px; border-radius:10px; border:1.5px solid var(--line); background:#fff;
+  font-size:13px; color:#334155; display:flex; align-items:center; justify-content:center; padding:0;
+}
+.mops button:disabled{opacity:.35}
+.mops button[data-op="del"]{border-color:#fecaca; color:#dc2626}
+
+/* ---------- share ---------- */
+.seg{display:grid; grid-template-columns:1fr 1fr; gap:6px; background:#e9eef4; border-radius:14px; padding:5px; margin-bottom:12px}
+.seg button{border:0; border-radius:10px; min-height:44px; background:transparent; color:#64748b; font-size:15px; font-weight:800}
+.seg button.on{background:#fff; color:var(--green-d); box-shadow:0 1px 4px rgba(16,24,40,.1)}
+pre.preview{
+  background:#fff; border:1px solid #e8edf3; border-radius:16px; padding:14px; margin:0 0 12px;
+  font-family:inherit; font-size:14px; line-height:1.7; white-space:pre-wrap; word-break:break-word;
+  color:#25334a; max-height:46vh; overflow:auto;
+}
+.sharebtns{display:grid; gap:10px}
+.sharebtns .btn{min-height:54px; font-size:16.5px}
+.note{font-size:12.5px; color:var(--muted); line-height:1.6; margin:12px 2px 0}
+
+/* ---------- tabbar ---------- */
+.tabbar{
+  position:fixed; left:0; right:0; bottom:0; z-index:50; background:#fff;
+  border-top:1px solid var(--line); display:grid; grid-template-columns:repeat(4,1fr);
+  padding-bottom:env(safe-area-inset-bottom); box-shadow:0 -4px 16px rgba(16,24,40,.06);
+}
+.tab{
+  border:0; background:none; min-height:62px; display:flex; flex-direction:column; align-items:center;
+  justify-content:center; gap:2px; color:#94a3b8; font-size:11.5px; font-weight:800; padding:6px 0;
+}
+.tab span{font-size:20px; line-height:1.1}
+.tab.active{color:var(--green-d)}
+
+/* ---------- sheet ---------- */
+.sheetWrap{position:fixed; inset:0; z-index:100; display:flex; align-items:flex-end; justify-content:center}
+.sheetBg{position:absolute; inset:0; background:rgba(15,23,42,.45)}
+.sheet{
+  position:relative; width:100%; max-width:560px; background:#fff; border-radius:22px 22px 0 0;
+  padding:10px 18px calc(18px + env(safe-area-inset-bottom)); box-shadow:0 -8px 30px rgba(15,23,42,.2);
+  animation:up .18s ease-out;
+}
+@keyframes up{from{transform:translateY(24px); opacity:.6}to{transform:translateY(0); opacity:1}}
+.sheetHandle{width:44px; height:5px; border-radius:3px; background:#e2e8f0; margin:2px auto 14px}
+.sheet h2{font-size:18px; font-weight:900; margin:0 0 14px}
+.field{margin-bottom:12px}
+.field label{display:block; font-size:13px; font-weight:800; color:var(--muted); margin-bottom:6px}
+.field input{
+  width:100%; min-height:50px; border-radius:12px; border:1.5px solid var(--line);
+  padding:0 14px; font-size:16px; color:var(--ink); background:#fafbfc;
+}
+.field input:focus{outline:none; border-color:var(--green); background:#fff}
+.sheetBtns{display:grid; grid-template-columns:1fr 1.3fr; gap:10px; margin-top:6px}
+
+/* ---------- toast ---------- */
+.toast{
+  position:fixed; left:50%; bottom:calc(84px + env(safe-area-inset-bottom)); transform:translateX(-50%) translateY(10px);
+  background:rgba(15,23,42,.93); color:#fff; font-size:14.5px; font-weight:700; padding:12px 18px;
+  border-radius:14px; z-index:200; opacity:0; pointer-events:none; transition:opacity .2s, transform .2s;
+  max-width:88vw; text-align:center; line-height:1.45;
+}
+.toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hrow">
+    <button class="clubbtn" id="clubBtn" aria-label="모임 이름 바꾸기">
+      <span class="logo">📋</span>
+      <span id="clubName">기타 동호회 출석부</span>
+      <span class="pen">✏️</span>
+    </button>
+    <span class="save" id="saveState">저장됨</span>
+  </div>
+  <div class="drow">
+    <button class="dnav" id="prevDay" aria-label="이전 날짜">◀</button>
+    <button class="dlabel" id="dateBtn" aria-label="날짜 선택">
+      <span class="dy" id="dateYear">2026년</span>
+      <span class="dm" id="dateMain">12월 14일</span>
+      <span class="dd" id="dateSub">월요일</span>
+    </button>
+    <button class="dnav" id="nextDay" aria-label="다음 날짜">▶</button>
+    <button class="dtoday" id="todayBtn">오늘</button>
+  </div>
+  <input type="date" id="datePicker" style="position:absolute;left:-9999px;top:0;width:1px;height:1px;opacity:0" tabindex="-1" aria-hidden="true">
+</header>
+
+<main>
+  <!-- 오늘 출석 체크 -->
+  <section class="view" id="view-check">
+    <div class="sumcard">
+      <div class="sumtop">
+        <div class="rlabel">출석률 <b id="sRate">-</b></div>
+        <div class="marked" id="sMarked">기록 0 / 0명</div>
+      </div>
+      <div class="bar"><i id="barFill"></i></div>
+      <div class="chips">
+        <div class="chip ok">출석 <b id="sOk">0</b></div>
+        <div class="chip late">지각 <b id="sLate">0</b></div>
+        <div class="chip absent">결석 <b id="sAbsent">0</b></div>
+        <div class="chip none">미체크 <b id="sNone">0</b></div>
+      </div>
+    </div>
+
+    <div class="acts">
+      <button class="btn primary" id="allOk">✅ 전원 출석</button>
+      <button class="btn ghost" id="resetDay">↺ 초기화</button>
+    </div>
+    <h2 class="sectitle">오늘 출석 <span class="cnt" id="checkCount"></span></h2>
+    <div id="memberList"></div>
+  </section>
+
+  <!-- 월간 출석부 -->
+  <section class="view" id="view-month" hidden>
+    <div class="mhead">
+      <button id="prevMonth" aria-label="이전 달">◀</button>
+      <div class="mlabel" id="monthLabel">2026년 12월</div>
+      <button id="nextMonth" aria-label="다음 달">▶</button>
+    </div>
+    <p class="msummary" id="monthSummary"></p>
+    <div class="legend">
+      <span class="lg ok">O 출석</span>
+      <span class="lg late">△ 지각</span>
+      <span class="lg absent">X 결석</span>
+      <span class="lg">빈칸 = 기록 없음</span>
+    </div>
+    <div class="mwrap"><table class="mtable" id="monthTable"></table></div>
+    <p class="hint">표를 옆으로 밀면 전체 날짜가 보입니다. 칸을 누르면 기록을 고칠 수 있어요. (미체크 → 출석 → 지각 → 결석)</p>
+    <h2 class="sectitle">멤버별 이번 달 <span class="cnt">출석률</span></h2>
+    <div class="statgrid" id="monthStats"></div>
+  </section>
+
+  <!-- 멤버 관리 -->
+  <section class="view" id="view-members" hidden>
+    <button class="btn primary addbtn" id="addMember">＋ 멤버 추가</button>
+    <div id="memberListMgmt"></div>
+    <p class="note">▲▼ 로 순서를 바꿀 수 있어요. 멤버를 지워도 지난 출석 기록은 남습니다.</p>
+  </section>
+
+  <!-- 공유 -->
+  <section class="view" id="view-share" hidden>
+    <div class="seg">
+      <button id="segToday" class="on">오늘 출석부</button>
+      <button id="segMonth">이번 달 통계</button>
+    </div>
+    <pre class="preview" id="sharePreview"></pre>
+    <div class="sharebtns">
+      <button class="btn primary" id="copyBtn">📋 밴드·카톡에 복사</button>
+      <button class="btn ghost" id="pngBtn">🖼️ 이미지(PNG) 저장</button>
+      <button class="btn ghost" id="csvBtn">📊 엑셀(CSV) 다운로드</button>
+    </div>
+    <p class="note">이미지는 폰 갤러리(내려받기)에 저장됩니다. 밴드 글쓰기에서 사진 첨부로 올리면 깔끔해요.<br>홈 화면에 추가하면 앱처럼 열립니다.</p>
+  </section>
+</main>
+
+<nav class="tabbar" id="tabbar">
+  <button class="tab active" data-view="check"><span>✅</span>출석</button>
+  <button class="tab" data-view="month"><span>📅</span>월간</button>
+  <button class="tab" data-view="members"><span>👥</span>멤버</button>
+  <button class="tab" data-view="share"><span>📤</span>공유</button>
+</nav>
+
+<div class="sheetWrap" id="sheet" hidden>
+  <div class="sheetBg" data-close="1"></div>
+  <form class="sheet" id="sheetForm" novalidate>
+    <div class="sheetHandle"></div>
+    <h2 id="sheetTitle">제목</h2>
+    <div id="sheetFields"></div>
+    <div class="sheetBtns">
+      <button type="button" class="btn gray" data-close="1">취소</button>
+      <button type="submit" class="btn primary">저장</button>
+    </div>
+  </form>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+'use strict';
+
+/* ================= 데이터 ================= */
+var LS = 'attendance_book_v1';
+var DEFAULT_CLUB = '기타 동호회 출석부';
+var SAMPLE = [
+  {name:'김대용', role:'회장'},
+  {name:'박민수', role:'총무'},
+  {name:'이영희', role:''},
+  {name:'최동훈', role:''},
+  {name:'정수진', role:''},
+  {name:'강호진', role:''},
+  {name:'윤서연', role:''},
+  {name:'한정우', role:''},
+  {name:'서지훈', role:''}
+];
+var LABEL = {none:'미체크', ok:'출석', late:'지각', absent:'결석'};
+var NEXT  = {none:'ok', ok:'late', late:'absent', absent:'none'};
+var WD = ['일','월','화','수','목','금','토'];
+
+function pad(n){ return String(n).length<2 ? '0'+n : String(n); }
+function esc(s){
+  return String(s==null?'':s).replace(/[&<>"']/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
+function isoOf(d){ return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+function parseISO(s){ var a=s.split('-').map(Number); return new Date(a[0], a[1]-1, a[2]); }
+function todayISO(){ return isoOf(new Date()); }
+function fmtKr(s){ var d=parseISO(s); return d.getFullYear()+'년 '+(d.getMonth()+1)+'월 '+d.getDate()+'일 '+WD[d.getDay()]+'요일'; }
+function monthKr(ym){ var a=ym.split('-').map(Number); return a[0]+'년 '+a[1]+'월'; }
+function daysInMonth(ym){ var a=ym.split('-').map(Number); return new Date(a[0], a[1], 0).getDate(); }
+function uid(){ return 'm'+Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+
+var DB = load();
+var curDate = todayISO();
+var curMonth = curDate.slice(0,7);
+var shareKind = 'today';
+
+function load(){
+  try{
+    var raw = localStorage.getItem(LS);
+    if(raw){
+      var o = JSON.parse(raw);
+      if(o && Object.prototype.toString.call(o.members)==='[object Array]'){
+        o.club = o.club || DEFAULT_CLUB;
+        o.records = o.records || {};
+        o.members = o.members.map(function(m){
+          return {id:m.id||uid(), name:m.name||'', role:m.role||'', phone:m.phone||''};
+        });
+        return o;
+      }
+    }
+  }catch(e){ if(window.console) console.warn('저장된 데이터를 읽지 못했습니다', e); }
+  return {
+    club: DEFAULT_CLUB,
+    members: SAMPLE.map(function(s){ return {id:uid(), name:s.name, role:s.role, phone:''}; }),
+    records: {},
+    updatedAt: 0
+  };
+}
+
+var saveTimer = null;
+function save(){
+  if(saveTimer){ clearTimeout(saveTimer); saveTimer = null; }
+  DB.updatedAt = Date.now();
+  try{
+    localStorage.setItem(LS, JSON.stringify(DB));
+    var st = $('#saveState');
+    if(st) st.textContent = '저장됨 ' + pad(new Date().getHours()) + ':' + pad(new Date().getMinutes());
+  }catch(e){
+    toast('저장 공간이 부족해 저장하지 못했어요');
+  }
+}
+function saveSoon(){
+  if(saveTimer) clearTimeout(saveTimer);
+  saveTimer = setTimeout(save, 400);
+}
+
+/* ================= 레코드 ================= */
+function dayRec(d){ return DB.records[d] || {}; }
+function getRec(d,id){ var r = dayRec(d)[id]; return r ? {s:r.s||'none', m:r.m||''} : {s:'none', m:''}; }
+function setRec(d,id,patch){
+  if(!DB.records[d]) DB.records[d] = {};
+  var r = DB.records[d][id] || {s:'none', m:''};
+  if(patch.s !== undefined) r.s = patch.s;
+  if(patch.m !== undefined) r.m = patch.m;
+  if((!r.s || r.s==='none') && !r.m){
+    delete DB.records[d][id];
+    if(Object.keys(DB.records[d]).length===0) delete DB.records[d];
+  }else{
+    DB.records[d][id] = r;
+  }
+}
+function dayStats(d){
+  var rec = dayRec(d), ok=0, late=0, absent=0;
+  DB.members.forEach(function(m){
+    var s = (rec[m.id] && rec[m.id].s) || 'none';
+    if(s==='ok') ok++; else if(s==='late') late++; else if(s==='absent') absent++;
+  });
+  var marked = ok+late+absent;
+  return {ok:ok, late:late, absent:absent, none:DB.members.length-marked, marked:marked,
+          rate: marked ? Math.round(ok/marked*100) : null};
+}
+function monthMemberStats(id, ym){
+  var ok=0, late=0, absent=0, n=daysInMonth(ym);
+  for(var d=1; d<=n; d++){
+    var ds = ym+'-'+pad(d);
+    var r = DB.records[ds] && DB.records[ds][id];
+    if(!r) continue;
+    if(r.s==='ok') ok++; else if(r.s==='late') late++; else if(r.s==='absent') absent++;
+  }
+  var marked = ok+late+absent;
+  return {ok:ok, late:late, absent:absent, marked:marked, rate: marked ? Math.round(ok/marked*100) : null};
+}
+function monthDayCount(ym){
+  var c=0, n=daysInMonth(ym);
+  for(var d=1; d<=n; d++){
+    var r = DB.records[ym+'-'+pad(d)];
+    if(r && Object.keys(r).length) c++;
+  }
+  return c;
+}
+
+/* ================= DOM helpers ================= */
+function $(s){ return document.querySelector(s); }
+function toast(msg){
+  var t = $('#toast');
+  if(!t) return;
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(function(){ t.classList.remove('show'); }, 2200);
+}
+
+/* ================= 출석 체크 화면 ================= */
+function cardHTML(m){
+  var rec = getRec(curDate, m.id);
+  var s = rec.s || 'none';
+  var showMemo = !!rec.m || s==='late' || s==='absent';
+  return ''+
+  '<div class="mcard st-'+s+'" data-id="'+esc(m.id)+'">'+
+    '<div class="mrow">'+
+      '<div class="mname">'+esc(m.name)+(m.role?'<span class="role">'+esc(m.role)+'</span>':'')+'</div>'+
+      '<button class="memobtn" data-act="memo" aria-label="비고 입력">📝</button>'+
+      '<button class="statechip st-'+s+'" data-act="cycle" aria-label="상태 바꾸기">'+LABEL[s]+'</button>'+
+    '</div>'+
+    '<div class="btns">'+
+      '<button data-act="set" data-s="ok" class="'+(s==='ok'?'on':'')+'">출석</button>'+
+      '<button data-act="set" data-s="late" class="'+(s==='late'?'on':'')+'">지각</button>'+
+      '<button data-act="set" data-s="absent" class="'+(s==='absent'?'on':'')+'">결석</button>'+
+      '<button data-act="set" data-s="none" class="'+(s==='none'?'':'')+'">해제</button>'+
+    '</div>'+
+    '<div class="memorow"'+(showMemo?'':' hidden')+'>'+
+      '<input class="memo" type="text" maxlength="40" placeholder="비고 (예: 야근, 지각 20분)" value="'+esc(rec.m)+'" aria-label="'+esc(m.name)+' 비고">'+
+    '</div>'+
+  '</div>';
+}
+
+function renderCheck(){
+  var d = parseISO(curDate), t = todayISO();
+  $('#dateMain').textContent = (d.getMonth()+1)+'월 '+d.getDate()+'일';
+  $('#dateSub').textContent  = WD[d.getDay()]+'요일'+(curDate===t ? ' · 오늘' : '');
+  $('#dateYear').textContent = d.getFullYear()+'년';
+  $('#checkCount').textContent = DB.members.length ? '총 '+DB.members.length+'명' : '';
+
+  var el = $('#memberList');
+  if(!DB.members.length){
+    el.innerHTML = '<div class="empty">멤버가 아직 없습니다.<br><button class="linkbtn" data-goto="members">멤버 추가하러 가기</button></div>';
+  }else{
+    el.innerHTML = DB.members.map(cardHTML).join('');
+  }
+  updateSummary();
+}
+
+function updateSummary(){
+  var s = dayStats(curDate);
+  $('#sOk').textContent = s.ok;
+  $('#sLate').textContent = s.late;
+  $('#sAbsent').textContent = s.absent;
+  $('#sNone').textContent = s.none;
+  $('#sRate').textContent = (s.rate==null ? '-' : s.rate+'%');
+  $('#barFill').style.width = (s.rate||0)+'%';
+  $('#sMarked').textContent = '기록 '+s.marked+' / '+DB.members.length+'명';
+}
+
+function updateCard(id){
+  var card = $('#memberList .mcard[data-id="'+id+'"]');
+  if(!card) return;
+  var rec = getRec(curDate, id);
+  var s = rec.s || 'none';
+  card.className = 'mcard st-'+s;
+  var chip = card.querySelector('.statechip');
+  if(chip){ chip.className = 'statechip st-'+s; chip.textContent = LABEL[s]; }
+  var btns = card.querySelectorAll('.btns button');
+  for(var i=0;i<btns.length;i++){ btns[i].classList.toggle('on', s!=='none' && btns[i].getAttribute('data-s')===s); }
+  var row = card.querySelector('.memorow');
+  var input = card.querySelector('.memo');
+  if(row) row.hidden = !(rec.m || s==='late' || s==='absent');
+  if(input && input.value !== rec.m) input.value = rec.m;
+}
+
+/* ================= 월간 화면 ================= */
+function renderMonth(autoScroll){
+  var n = daysInMonth(curMonth);
+  var a = curMonth.split('-').map(Number), yy = a[0], mm = a[1];
+  $('#monthLabel').textContent = yy+'년 '+mm+'월';
+  $('#monthSummary').textContent = '기록 '+monthDayCount(curMonth)+'일 · 인원 '+DB.members.length+'명';
+
+  var head = '<tr><th class="name">이름</th>';
+  for(var d=1; d<=n; d++){
+    var wd = new Date(yy, mm-1, d).getDay();
+    var ds = curMonth+'-'+pad(d);
+    head += '<th class="'+(wd===0?'sun':(wd===6?'sat':''))+(ds===todayISO()?' todaycol':'')+'">'+d+'</th>';
+  }
+  head += '<th class="ratecol">출석률</th></tr>';
+
+  var body = '';
+  DB.members.forEach(function(m){
+    var row = '<tr><td class="name">'+esc(m.name)+'</td>';
+    for(var d=1; d<=n; d++){
+      var ds = curMonth+'-'+pad(d);
+      var r = DB.records[ds] && DB.records[ds][m.id];
+      var s = r ? r.s : 'none';
+      var sym = s==='ok' ? 'O' : (s==='late' ? '△' : (s==='absent' ? 'X' : ''));
+      row += '<td class="cell st-'+s+(ds===todayISO()?' todaycol':'')+'" data-id="'+esc(m.id)+'" data-date="'+ds+'">'+
+             '<button type="button" aria-label="'+esc(m.name)+' '+d+'일 '+LABEL[s]+'">'+(sym||'·')+'</button></td>';
+    }
+    var st = monthMemberStats(m.id, curMonth);
+    row += '<td class="ratecol">'+(st.rate==null?'-':st.rate+'%')+'</td></tr>';
+    body += row;
+  });
+
+  if(!DB.members.length){
+    body = '<tr><td class="name" colspan="'+(n+2)+'" style="text-align:center;color:#94a3b8;padding:24px 8px">멤버가 없습니다</td></tr>';
+  }
+  $('#monthTable').innerHTML = '<thead>'+head+'</thead><tbody>'+body+'</tbody>';
+
+  $('#monthStats').innerHTML = DB.members.map(function(m){
+    var st = monthMemberStats(m.id, curMonth);
+    return '<div class="statcard">'+
+      '<div class="sname">'+esc(m.name)+(m.role?'<span class="role">'+esc(m.role)+'</span>':'')+'</div>'+
+      '<div class="srate">'+(st.rate==null?'-':st.rate+'%')+'</div>'+
+      '<div class="scounts">출석 '+st.ok+' · 지각 '+st.late+' · 결석 '+st.absent+'</div>'+
+    '</div>';
+  }).join('') || '<div class="empty">멤버가 없습니다.</div>';
+
+  // 최근 날짜가 먼저 보이도록 (오늘이 속한 달만)
+  var wrap = document.querySelector('.mwrap');
+  if(!wrap || !autoScroll) return;
+  wrap.scrollLeft = 0;
+  if(curMonth === todayISO().slice(0,7)){
+    var td = wrap.querySelector('td.cell.todaycol');
+    if(td){
+      var wr = wrap.getBoundingClientRect(), tr = td.getBoundingClientRect();
+      wrap.scrollLeft = Math.max(0, (tr.left - wr.left) - 258);
+    }
+  }
+}
+
+/* ================= 멤버 관리 ================= */
+function renderMembers(){
+  var el = $('#memberListMgmt');
+  if(!DB.members.length){
+    el.innerHTML = '<div class="empty">아직 멤버가 없습니다.<br>위의 <b>＋ 멤버 추가</b> 버튼을 눌러 주세요.</div>';
+    return;
+  }
+  el.innerHTML = DB.members.map(function(m,i){
+    var sub = m.role || m.phone
+      ? (esc(m.role) + (m.role && m.phone ? ' · ' : '') + esc(m.phone))
+      : '<span class="dim">역할·연락처 없음</span>';
+    return '<div class="mrow-item" data-id="'+esc(m.id)+'">'+
+      '<div class="minfo">'+
+        '<div class="mname2">'+esc(m.name)+'<span class="num">'+(i+1)+'</span></div>'+
+        '<div class="msub">'+sub+'</div>'+
+      '</div>'+
+      '<div class="mops">'+
+        '<button data-op="up" aria-label="위로" '+(i===0?'disabled':'')+'>▲</button>'+
+        '<button data-op="down" aria-label="아래로" '+(i===DB.members.length-1?'disabled':'')+'>▼</button>'+
+        '<button data-op="edit" aria-label="수정">✏️</button>'+
+        '<button data-op="del" aria-label="삭제">🗑️</button>'+
+      '</div>'+
+    '</div>';
+  }).join('');
+}
+
+/* ================= 공유 ================= */
+function todayText(d){
+  var rec = dayRec(d), st = dayStats(d);
+  var g = {ok:[], late:[], absent:[], none:[]};
+  DB.members.forEach(function(m){
+    var r = rec[m.id];
+    var s = r ? (r.s||'none') : 'none';
+    var txt = r && r.m ? m.name+' ('+r.m+')' : m.name;
+    (g[s] || g.none).push(txt);
+  });
+  var L = [];
+  L.push('['+DB.club+']');
+  L.push(fmtKr(d));
+  L.push('');
+  L.push('총 '+DB.members.length+'명 · 출석 '+st.ok+'명 · 지각 '+st.late+'명 · 결석 '+st.absent+'명'+(st.rate!=null?' (출석률 '+st.rate+'%)':''));
+  if(!st.marked){
+    L.push('');
+    L.push('아직 기록이 없습니다.');
+  }
+  if(g.ok.length){ L.push(''); L.push('O 출석 ('+g.ok.length+'명)'); L.push(g.ok.join(', ')); }
+  if(g.late.length){ L.push(''); L.push('△ 지각 ('+g.late.length+'명)'); L.push(g.late.join(', ')); }
+  if(g.absent.length){ L.push(''); L.push('X 결석 ('+g.absent.length+'명)'); L.push(g.absent.join(', ')); }
+  if(g.none.length){ L.push(''); L.push('- 미체크 ('+g.none.length+'명)'); L.push(g.none.join(', ')); }
+  return L.join('\n');
+}
+
+function monthText(ym){
+  var a = ym.split('-').map(Number);
+  var days = monthDayCount(ym);
+  var totOk=0, totLate=0, totAbsent=0;
+  var rows = DB.members.map(function(m){
+    var s = monthMemberStats(m.id, ym);
+    totOk += s.ok; totLate += s.late; totAbsent += s.absent;
+    return {m:m, s:s};
+  });
+  var L = [];
+  L.push('['+DB.club+']');
+  L.push(a[0]+'년 '+a[1]+'월 출석 현황');
+  L.push('');
+  L.push('기록 '+days+'일 · 인원 '+DB.members.length+'명');
+  L.push('합계 출석 '+totOk+' · 지각 '+totLate+' · 결석 '+totAbsent);
+  if(!days){
+    L.push('');
+    L.push('이번 달 기록이 없습니다.');
+    return L.join('\n');
+  }
+  L.push('');
+  rows.forEach(function(o){
+    L.push(o.m.name+': '+(o.s.rate==null?'-':o.s.rate+'%')+' (출석 '+o.s.ok+' · 지각 '+o.s.late+' · 결석 '+o.s.absent+')');
+  });
+  return L.join('\n');
+}
+
+function shareText(kind){ return kind==='month' ? monthText(curMonth) : todayText(curDate); }
+
+function renderShare(){
+  $('#segToday').classList.toggle('on', shareKind==='today');
+  $('#segMonth').classList.toggle('on', shareKind==='month');
+  $('#sharePreview').textContent = shareText(shareKind);
+}
+
+/* ================= PNG 이미지 ================= */
+var FONT = '"Noto Sans CJK KR","Apple SD Gothic Neo","Noto Sans KR",sans-serif';
+
+function roundRect(ctx, x, y, w, h, r){
+  if(typeof r === 'number') r = {tl:r,tr:r,br:r,bl:r};
+  ctx.beginPath();
+  ctx.moveTo(x+r.tl, y);
+  ctx.lineTo(x+w-r.tr, y); ctx.quadraticCurveTo(x+w, y, x+w, y+r.tr);
+  ctx.lineTo(x+w, y+h-r.br); ctx.quadraticCurveTo(x+w, y+h, x+w-r.br, y+h);
+  ctx.lineTo(x+r.bl, y+h); ctx.quadraticCurveTo(x, y+h, x, y+h-r.bl);
+  ctx.lineTo(x, y+r.tl); ctx.quadraticCurveTo(x, y, x+r.tl, y);
+  ctx.closePath();
+}
+function wrapNames(ctx, names, maxW){
+  var lines = [], cur = '';
+  for(var i=0;i<names.length;i++){
+    var t = cur ? cur+', '+names[i] : names[i];
+    if(ctx.measureText(t).width > maxW && cur){ lines.push(cur); cur = names[i]; }
+    else cur = t;
+  }
+  if(cur) lines.push(cur);
+  return lines.length ? lines : ['-'];
+}
+function fmtDot(isoStr){
+  var d = parseISO(isoStr);
+  return d.getFullYear()+'.'+pad(d.getMonth()+1)+'.'+pad(d.getDate());
+}
+
+function drawDayImage(ctx, W){
+  var M=40, CX=M, CW=W-2*M, PAD=56, iw=CW-PAD*2;
+  var st = dayStats(curDate), rec = dayRec(curDate);
+  var groups = {ok:[], late:[], absent:[], none:[]};
+  DB.members.forEach(function(m){
+    var r = rec[m.id];
+    var s = r ? (r.s||'none') : 'none';
+    var txt = (r && r.m) ? m.name+' · '+r.m : m.name;
+    groups[s].push(txt);
+  });
+
+  // 폭 측정 후 전체 높이 계산
+  ctx.font = '500 32px '+FONT;
+  var secs = [];
+  [['ok','출석'],['late','지각'],['absent','결석'],['none','미체크']].forEach(function(pair){
+    var list = groups[pair[0]];
+    if(!list.length) return;
+    var lines = wrapNames(ctx, list, iw);
+    secs.push({key:pair[0], title:pair[1], count:list.length, lines:lines});
+  });
+
+  var HEAD=250, STAT=170, FOOT=110;
+  var bodyH = secs.reduce(function(a,s){ return a + 64 + s.lines.length*52 + 36; }, 0);
+  if(!st.marked) bodyH += 90;
+  var H = M + HEAD + STAT + bodyH + FOOT + M;
+
+  // 배경
+  ctx.fillStyle = '#eef2f6';
+  ctx.fillRect(0,0,W,H);
+
+  // 카드
+  ctx.save();
+  roundRect(ctx, CX, M, CW, H-2*M, 36);
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
+  ctx.restore();
+
+  // 헤더
+  ctx.save();
+  roundRect(ctx, CX, M, CW, HEAD, {tl:36,tr:36,br:0,bl:0});
+  ctx.clip();
+  var g1 = ctx.createLinearGradient(0, M, 0, M+HEAD);
+  g1.addColorStop(0,'#06C755'); g1.addColorStop(1,'#04a348');
+  ctx.fillStyle = g1;
+  ctx.fillRect(CX, M, CW, HEAD);
+  ctx.restore();
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '800 46px '+FONT;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillText(clip(ctx, DB.club, iw), CX+PAD, M+112);
+
+  ctx.fillStyle = 'rgba(255,255,255,.94)';
+  ctx.font = '600 32px '+FONT;
+  ctx.fillText(fmtKr(curDate), CX+PAD, M+172);
+
+  ctx.font = '700 26px '+FONT;
+  ctx.fillStyle = 'rgba(255,255,255,.85)';
+  ctx.fillText('오늘 출석 현황', CX+PAD, M+216);
+
+  // 통계
+  var sy = M+HEAD+34;
+  var cells = [
+    {n:String(st.ok),  l:'출석', c:'#10b981'},
+    {n:String(st.late),l:'지각', c:'#f59e0b'},
+    {n:String(st.absent),l:'결석', c:'#ef4444'},
+    {n:(st.rate==null?'-':st.rate+'%'), l:'출석률', c:'#06C755'}
+  ];
+  var cw = iw/4;
+  cells.forEach(function(c,i){
+    var cx = CX+PAD + i*cw;
+    ctx.textAlign = 'left';
+    ctx.fillStyle = c.c;
+    ctx.font = '900 58px '+FONT;
+    ctx.fillText(c.n, cx, sy+62);
+    ctx.fillStyle = '#64748b';
+    ctx.font = '700 26px '+FONT;
+    ctx.fillText(c.l, cx, sy+104);
+  });
+
+  var y = sy + STAT;
+
+  if(!st.marked){
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '600 34px '+FONT;
+    ctx.textAlign = 'center';
+    ctx.fillText('아직 기록이 없습니다.', W/2, y+40);
+    ctx.textAlign = 'left';
+    y += 90;
+  }
+
+  var COLORS = {ok:'#10b981', late:'#f59e0b', absent:'#ef4444', none:'#94a3b8'};
+  secs.forEach(function(s){
+    ctx.beginPath();
+    ctx.arc(CX+PAD+9, y+22, 9, 0, Math.PI*2);
+    ctx.fillStyle = COLORS[s.key];
+    ctx.fill();
+
+    ctx.fillStyle = '#0f172a';
+    ctx.font = '800 32px '+FONT;
+    ctx.fillText(s.title+' '+s.count+'명', CX+PAD+32, y+33);
+    y += 64;
+
+    ctx.fillStyle = '#334155';
+    ctx.font = '500 32px '+FONT;
+    s.lines.forEach(function(line){
+      ctx.fillText(line, CX+PAD, y+30);
+      y += 52;
+    });
+    y += 36;
+  });
+
+  // 꼬리
+  ctx.strokeStyle = '#eef1f5';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(CX+PAD, H-M-64);
+  ctx.lineTo(CX+CW-PAD, H-M-64);
+  ctx.stroke();
+
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '600 24px '+FONT;
+  ctx.textAlign = 'center';
+  ctx.fillText('출석부 · '+fmtDot(curDate), W/2, H-M-24);
+  ctx.textAlign = 'left';
+
+  return H;
+}
+
+function clip(ctx, text, maxW){
+  if(ctx.measureText(text).width <= maxW) return text;
+  var t = text;
+  while(t.length > 1 && ctx.measureText(t+'…').width > maxW) t = t.slice(0,-1);
+  return t+'…';
+}
+
+function drawMonthImage(ctx, W){
+  var M=40, CX=M, CW=W-2*M, PAD=56, iw=CW-PAD*2;
+  var a = curMonth.split('-').map(Number);
+  var rows = DB.members.map(function(m){ return {m:m, s:monthMemberStats(m.id, curMonth)}; });
+  var totOk=0, totLate=0, totAbsent=0;
+  rows.forEach(function(r){ totOk+=r.s.ok; totLate+=r.s.late; totAbsent+=r.s.absent; });
+
+  var HEAD=250, STAT=150, ROW=116, FOOT=110;
+  var H = M + HEAD + STAT + (rows.length? rows.length*ROW : 90) + FOOT + M;
+
+  ctx.fillStyle = '#eef2f6';
+  ctx.fillRect(0,0,W,H);
+
+  ctx.save();
+  roundRect(ctx, CX, M, CW, H-2*M, 36);
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
+  ctx.restore();
+
+  ctx.save();
+  roundRect(ctx, CX, M, CW, HEAD, {tl:36,tr:36,br:0,bl:0});
+  ctx.clip();
+  var g1 = ctx.createLinearGradient(0, M, 0, M+HEAD);
+  g1.addColorStop(0,'#06C755'); g1.addColorStop(1,'#04a348');
+  ctx.fillStyle = g1;
+  ctx.fillRect(CX, M, CW, HEAD);
+  ctx.restore();
+
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '800 46px '+FONT;
+  ctx.fillText(clip(ctx, DB.club, iw), CX+PAD, M+112);
+  ctx.font = '700 40px '+FONT;
+  ctx.fillText(a[0]+'년 '+a[1]+'월 출석 현황', CX+PAD, M+176);
+  ctx.font = '600 26px '+FONT;
+  ctx.fillStyle = 'rgba(255,255,255,.85)';
+  ctx.fillText('기록 '+monthDayCount(curMonth)+'일 · 인원 '+DB.members.length+'명', CX+PAD, M+218);
+
+  var sy = M+HEAD+30;
+  var cells = [
+    {n:String(totOk), l:'출석 합계', c:'#10b981'},
+    {n:String(totLate), l:'지각 합계', c:'#f59e0b'},
+    {n:String(totAbsent), l:'결석 합계', c:'#ef4444'}
+  ];
+  var cw = iw/3;
+  cells.forEach(function(c,i){
+    var cx = CX+PAD + i*cw;
+    ctx.fillStyle = c.c;
+    ctx.font = '900 54px '+FONT;
+    ctx.fillText(c.n, cx, sy+56);
+    ctx.fillStyle = '#64748b';
+    ctx.font = '700 26px '+FONT;
+    ctx.fillText(c.l, cx, sy+98);
+  });
+
+  var y = sy + STAT;
+  ctx.textAlign = 'left';
+  if(!rows.length){
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '600 32px '+FONT;
+    ctx.fillText('멤버가 없습니다.', CX+PAD, y+40);
+  }
+  rows.forEach(function(r){
+    ctx.fillStyle = '#0f172a';
+    ctx.font = '800 32px '+FONT;
+    ctx.fillText(clip(ctx, r.m.name, iw-260), CX+PAD, y+38);
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#06C755';
+    ctx.font = '900 34px '+FONT;
+    ctx.fillText(r.s.rate==null ? '-' : r.s.rate+'%', CX+CW-PAD, y+38);
+    ctx.textAlign = 'left';
+
+    ctx.fillStyle = '#64748b';
+    ctx.font = '600 24px '+FONT;
+    ctx.fillText('출석 '+r.s.ok+' · 지각 '+r.s.late+' · 결석 '+r.s.absent, CX+PAD, y+72);
+
+    // 비율 바
+    var bw = iw, bh = 8;
+    ctx.fillStyle = '#eef2f6';
+    roundRect(ctx, CX+PAD, y+90, bw, bh, 4); ctx.fill();
+    if(r.s.rate!=null){
+      ctx.fillStyle = '#06C755';
+      roundRect(ctx, CX+PAD, y+90, Math.max(8, bw*r.s.rate/100), bh, 4); ctx.fill();
+    }
+    y += ROW;
+  });
+
+  ctx.strokeStyle = '#eef1f5';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(CX+PAD, H-M-64);
+  ctx.lineTo(CX+CW-PAD, H-M-64);
+  ctx.stroke();
+
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '600 24px '+FONT;
+  ctx.textAlign = 'center';
+  ctx.fillText('출석부 · '+a[0]+'.'+pad(a[1]), W/2, H-M-24);
+  ctx.textAlign = 'left';
+
+  return H;
+}
+
+function makeCanvas(kind){
+  var W = 1080;
+  var probe = document.createElement('canvas');
+  probe.width = W; probe.height = 10;
+  var pctx = probe.getContext('2d');
+  var H = kind==='month' ? drawMonthImage(pctx, W) : drawDayImage(pctx, W);
+
+  var c = document.createElement('canvas');
+  c.width = W; c.height = Math.max(400, Math.ceil(H));
+  var ctx = c.getContext('2d');
+  if(kind==='month') drawMonthImage(ctx, W); else drawDayImage(ctx, W);
+  return c;
+}
+
+/* ================= 내보내기 ================= */
+function downloadURL(url, filename){
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.rel = 'noopener';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function(){ a.remove(); }, 1500);
+}
+
+function exportPNG(){
+  try{
+    var c = makeCanvas(shareKind);
+    c.toBlob(function(blob){
+      if(!blob){ toast('이미지를 만들지 못했어요'); return; }
+      var url = URL.createObjectURL(blob);
+      var name = (shareKind==='month' ? '출석부_'+curMonth : '출석부_'+curDate)+'.png';
+      downloadURL(url, name);
+      setTimeout(function(){ URL.revokeObjectURL(url); }, 8000);
+      toast('이미지를 저장했어요. 갤러리에서 확인하세요.');
+    }, 'image/png');
+  }catch(e){
+    toast('이미지를 만들지 못했어요: '+e.message);
+  }
+}
+
+function csvCell(v){
+  var s = String(v==null?'':v);
+  return /[",\n\r]/.test(s) ? '"'+s.replace(/"/g,'""')+'"' : s;
+}
+
+function exportCSV(){
+  var rows = [['날짜','요일','이름','역할','상태','비고']];
+  if(shareKind==='today'){
+    var rec = dayRec(curDate);
+    DB.members.forEach(function(m){
+      var r = rec[m.id] || {s:'none', m:''};
+      if(r.s==='none' && !r.m) return;
+      rows.push([curDate, WD[parseISO(curDate).getDay()], m.name, m.role, LABEL[r.s||'none'], r.m||'']);
+    });
+  }else{
+    var n = daysInMonth(curMonth);
+    for(var d=1; d<=n; d++){
+      var ds = curMonth+'-'+pad(d);
+      var day = DB.records[ds];
+      if(!day) continue;
+      DB.members.forEach(function(m){
+        var r = day[m.id];
+        if(!r) return;
+        rows.push([ds, WD[parseISO(ds).getDay()], m.name, m.role, LABEL[r.s||'none'], r.m||'']);
+      });
+    }
+  }
+  var csv = rows.map(function(r){ return r.map(csvCell).join(','); }).join('\r\n');
+  var blob = new Blob(['\ufeff'+csv], {type:'text/csv;charset=utf-8'});
+  var url = URL.createObjectURL(blob);
+  downloadURL(url, (shareKind==='month' ? '출석부_'+curMonth : '출석부_'+curDate)+'.csv');
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 8000);
+  toast(rows.length>1 ? '엑셀(CSV) 파일을 저장했어요.' : '기록이 없어 빈 파일을 저장했어요.');
+}
+
+function copyText(text){
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    return navigator.clipboard.writeText(text).then(function(){ return true; }).catch(function(){ return legacyCopy(text); });
+  }
+  return Promise.resolve(legacyCopy(text));
+}
+function legacyCopy(text){
+  var ta = document.createElement('textarea');
+  ta.value = text;
+  ta.setAttribute('readonly','');
+  ta.style.position = 'fixed';
+  ta.style.top = '0';
+  ta.style.left = '0';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  ta.setSelectionRange(0, text.length);
+  var ok = false;
+  try{ ok = document.execCommand('copy'); }catch(e){ ok = false; }
+  ta.remove();
+  return ok;
+}
+
+/* ================= 시트(모달) ================= */
+var sheetSubmit = null;
+function openSheet(opts){
+  $('#sheetTitle').textContent = opts.title;
+  $('#sheetFields').innerHTML = opts.fields.map(function(f,i){
+    return '<div class="field"><label for="sf'+i+'">'+esc(f.label)+'</label>'+
+      '<input id="sf'+i+'" name="'+esc(f.key)+'" type="'+(f.type||'text')+'" '+
+      'value="'+esc(f.value||'')+'" placeholder="'+esc(f.placeholder||'')+'" '+
+      'maxlength="'+(f.maxlength||30)+'" '+(f.inputmode?'inputmode="'+f.inputmode+'" ':'')+
+      'autocomplete="off"></div>';
+  }).join('');
+  $('#sheet').hidden = false;
+  sheetSubmit = opts.onSubmit;
+  setTimeout(function(){
+    var first = $('#sheetFields input');
+    if(first) first.focus();
+  }, 60);
+}
+function closeSheet(){
+  $('#sheet').hidden = true;
+  sheetSubmit = null;
+}
+
+/* ================= 이벤트 ================= */
+function changeDay(delta){
+  var d = parseISO(curDate);
+  d.setDate(d.getDate()+delta);
+  curDate = isoOf(d);
+  curMonth = curDate.slice(0,7);
+  renderCheck();
+  if(!$('#view-share').hidden) renderShare();
+}
+function goToday(){
+  curDate = todayISO();
+  curMonth = curDate.slice(0,7);
+  renderCheck();
+  if(!$('#view-share').hidden) renderShare();
+  toast('오늘로 이동했어요');
+}
+
+$('#prevDay').addEventListener('click', function(){ changeDay(-1); });
+$('#nextDay').addEventListener('click', function(){ changeDay(1); });
+$('#todayBtn').addEventListener('click', goToday);
+
+$('#dateBtn').addEventListener('click', function(){
+  var p = $('#datePicker');
+  p.value = curDate;
+  if(typeof p.showPicker === 'function'){ try{ p.showPicker(); return; }catch(e){} }
+  p.click();
+});
+$('#datePicker').addEventListener('change', function(e){
+  var v = e.target.value;
+  if(!v) return;
+  curDate = v;
+  curMonth = v.slice(0,7);
+  renderCheck();
+  if(!$('#view-share').hidden) renderShare();
+});
+
+$('#clubBtn').addEventListener('click', function(){
+  openSheet({
+    title:'모임 이름 바꾸기',
+    fields:[{key:'club', label:'모임 이름', value:DB.club, placeholder:'예: 기타 동호회 출석부', maxlength:20}],
+    onSubmit:function(vals){
+      var name = (vals.club||'').trim();
+      if(!name){ toast('이름을 입력해 주세요'); return false; }
+      DB.club = name;
+      $('#clubName').textContent = name;
+      save();
+      toast('모임 이름을 저장했어요');
+      return true;
+    }
+  });
+});
+
+/* 출석 카드 */
+$('#memberList').addEventListener('click', function(e){
+  var card = e.target.closest ? e.target.closest('.mcard') : null;
+  if(!card) return;
+  var btn = e.target.closest('button[data-act]');
+  if(!btn) return;
+  var id = card.getAttribute('data-id');
+  var act = btn.getAttribute('data-act');
+
+  if(act==='cycle'){
+    var cur = getRec(curDate,id).s;
+    setRec(curDate, id, {s:NEXT[cur]});
+    updateCard(id); updateSummary(); save();
+  }else if(act==='set'){
+    setRec(curDate, id, {s:btn.getAttribute('data-s')});
+    updateCard(id); updateSummary(); save();
+  }else if(act==='memo'){
+    var row = card.querySelector('.memorow');
+    row.hidden = !row.hidden;
+    if(!row.hidden){
+      var inp = row.querySelector('input');
+      inp.focus();
+      inp.setSelectionRange(inp.value.length, inp.value.length);
+    }
+  }
+});
+
+$('#memberList').addEventListener('input', function(e){
+  if(!e.target.classList.contains('memo')) return;
+  var card = e.target.closest('.mcard');
+  if(!card) return;
+  var id = card.getAttribute('data-id');
+  setRec(curDate, id, {m:e.target.value});
+  updateSummary();
+  saveSoon();
+});
+
+$('#memberList').addEventListener('blur', function(e){
+  if(e.target.classList && e.target.classList.contains('memo')) save();
+}, true);
+
+$('#allOk').addEventListener('click', function(){
+  if(!DB.members.length){ toast('먼저 멤버를 추가해 주세요'); return; }
+  DB.members.forEach(function(m){
+    var prev = getRec(curDate, m.id);
+    setRec(curDate, m.id, {s:'ok', m:prev.m||''});
+  });
+  renderCheck(); save();
+  toast('전원 출석으로 표시했어요');
+});
+
+$('#resetDay').addEventListener('click', function(){
+  if(!DB.records[curDate] || !Object.keys(DB.records[curDate]).length){ toast('지울 기록이 없어요'); return; }
+  if(!window.confirm(fmtKr(curDate)+'\n이 날의 출석 기록을 모두 지울까요?')) return;
+  delete DB.records[curDate];
+  renderCheck(); save();
+  toast('기록을 지웠어요');
+});
+
+/* 월간 */
+$('#prevMonth').addEventListener('click', function(){
+  var a = curMonth.split('-').map(Number);
+  var d = new Date(a[0], a[1]-2, 1);
+  curMonth = d.getFullYear()+'-'+pad(d.getMonth()+1);
+  renderMonth(true);
+});
+$('#nextMonth').addEventListener('click', function(){
+  var a = curMonth.split('-').map(Number);
+  var d = new Date(a[0], a[1], 1);
+  curMonth = d.getFullYear()+'-'+pad(d.getMonth()+1);
+  renderMonth(true);
+});
+$('#monthTable').addEventListener('click', function(e){
+  var td = e.target.closest ? e.target.closest('td.cell') : null;
+  if(!td) return;
+  var id = td.getAttribute('data-id');
+  var ds = td.getAttribute('data-date');
+  var r = DB.records[ds] && DB.records[ds][id];
+  var s = r ? (r.s||'none') : 'none';
+  setRec(ds, id, {s:NEXT[s], m:(r&&r.m)||''});
+  save();
+  renderMonth();
+});
+
+/* 멤버 관리 */
+$('#addMember').addEventListener('click', function(){
+  openSheet({
+    title:'멤버 추가',
+    fields:[
+      {key:'name', label:'이름', placeholder:'예: 홍길동', maxlength:12},
+      {key:'role', label:'역할 (선택)', placeholder:'예: 회장, 총무', maxlength:10},
+      {key:'phone', label:'연락처 (선택)', placeholder:'010-0000-0000', maxlength:20, type:'tel'}
+    ],
+    onSubmit:function(vals){
+      var name = (vals.name||'').trim();
+      if(!name){ toast('이름을 입력해 주세요'); return false; }
+      DB.members.push({id:uid(), name:name, role:(vals.role||'').trim(), phone:(vals.phone||'').trim()});
+      save();
+      renderMembers(); renderCheck();
+      toast(name+' 님을 추가했어요');
+      return true;
+    }
+  });
+});
+
+$('#memberListMgmt').addEventListener('click', function(e){
+  var btn = e.target.closest('button[data-op]');
+  if(!btn) return;
+  var row = e.target.closest('.mrow-item');
+  if(!row) return;
+  var id = row.getAttribute('data-id');
+  var idx = DB.members.findIndex(function(m){ return m.id===id; });
+  if(idx < 0) return;
+  var op = btn.getAttribute('data-op');
+
+  if(op==='up' && idx>0){
+    var tmp = DB.members[idx-1]; DB.members[idx-1]=DB.members[idx]; DB.members[idx]=tmp;
+    save(); renderMembers(); renderCheck();
+  }else if(op==='down' && idx<DB.members.length-1){
+    var t2 = DB.members[idx+1]; DB.members[idx+1]=DB.members[idx]; DB.members[idx]=t2;
+    save(); renderMembers(); renderCheck();
+  }else if(op==='edit'){
+    var m = DB.members[idx];
+    openSheet({
+      title:'멤버 수정',
+      fields:[
+        {key:'name', label:'이름', value:m.name, maxlength:12},
+        {key:'role', label:'역할 (선택)', value:m.role, maxlength:10},
+        {key:'phone', label:'연락처 (선택)', value:m.phone, maxlength:20, type:'tel'}
+      ],
+      onSubmit:function(vals){
+        var name = (vals.name||'').trim();
+        if(!name){ toast('이름을 입력해 주세요'); return false; }
+        m.name = name; m.role = (vals.role||'').trim(); m.phone = (vals.phone||'').trim();
+        save(); renderMembers(); renderCheck();
+        toast('수정했어요');
+        return true;
+      }
+    });
+  }else if(op==='del'){
+    var mm = DB.members[idx];
+    if(!window.confirm(mm.name+' 님을 목록에서 지울까요?\n지난 출석 기록은 남습니다.')) return;
+    DB.members.splice(idx,1);
+    save(); renderMembers(); renderCheck();
+    toast('목록에서 지웠어요');
+  }
+});
+
+/* 공유 */
+$('#segToday').addEventListener('click', function(){ shareKind='today'; renderShare(); });
+$('#segMonth').addEventListener('click', function(){ shareKind='month'; renderShare(); });
+
+$('#copyBtn').addEventListener('click', function(){
+  var text = shareText(shareKind);
+  copyText(text).then(function(ok){
+    toast(ok ? '복사했어요. 밴드나 카톡에 붙여넣기 하세요.' : '복사하지 못했어요. 미리보기를 길게 눌러 복사해 주세요.');
+  });
+});
+$('#pngBtn').addEventListener('click', exportPNG);
+$('#csvBtn').addEventListener('click', exportCSV);
+
+/* 시트 제출 */
+$('#sheetForm').addEventListener('submit', function(e){
+  e.preventDefault();
+  if(!sheetSubmit) return;
+  var vals = {};
+  var inputs = $('#sheetFields').querySelectorAll('input');
+  for(var i=0;i<inputs.length;i++) vals[inputs[i].name] = inputs[i].value;
+  var ok = sheetSubmit(vals);
+  if(ok !== false) closeSheet();
+});
+$('#sheet').addEventListener('click', function(e){
+  if(e.target.getAttribute && e.target.getAttribute('data-close')) closeSheet();
+});
+
+/* 탭 */
+$('#tabbar').addEventListener('click', function(e){
+  var b = e.target.closest('button[data-view]');
+  if(!b) return;
+  switchView(b.getAttribute('data-view'));
+});
+document.addEventListener('click', function(e){
+  var g = e.target.closest ? e.target.closest('[data-goto]') : null;
+  if(g) switchView(g.getAttribute('data-goto'));
+});
+
+function switchView(v){
+  ['check','month','members','share'].forEach(function(k){
+    $('#view-'+k).hidden = (k!==v);
+  });
+  var tabs = document.querySelectorAll('.tab');
+  for(var i=0;i<tabs.length;i++) tabs[i].classList.toggle('active', tabs[i].getAttribute('data-view')===v);
+  if(v==='month') renderMonth(true);
+  if(v==='members') renderMembers();
+  if(v==='share') renderShare();
+  window.scrollTo(0,0);
+}
+
+/* ================= 시작 ================= */
+// 진입 시 날짜가 밀리지 않도록 저장된 값 반영
+$('#clubName').textContent = DB.club;
+renderCheck();
+renderMembers();
+
+if('serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='127.0.0.1' || location.hostname==='localhost')){
+  window.addEventListener('load', function(){
+    navigator.serviceWorker.register('sw.js').catch(function(err){
+      if(window.console) console.warn('서비스 워커 등록 실패', err);
+    });
+  });
+}
+
+// 테스트/디버그용 (앱 동작에는 영향 없음)
+window.__attendance = {
+  get DB(){ return DB; },
+  save: save,
+  dayStats: dayStats,
+  makeCanvas: makeCanvas,
+  todayText: todayText,
+  monthText: monthText
+};
+})();
+</script>
+</body>
+</html>
